@@ -24,13 +24,36 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Determine application version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $appVersion = $env:GITHUB_REF_NAME.Substring(1)
+          }
+          else {
+            $appVersion = '1.4.1'
+          }
+          "APP_VERSION=$appVersion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $assemblyVersion = "$appVersion.0"
+          "ASSEMBLY_VERSION=$assemblyVersion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Building application version $appVersion (assembly/file version $assemblyVersion)"
+
       - name: Restore NuGet packages
         run: dotnet restore VirtualFlightOnline.NavigraphBridge.vbproj
 
       - name: Build Release configuration
-        run: dotnet build VirtualFlightOnline.NavigraphBridge.vbproj --configuration Release --no-restore
+        shell: pwsh
+        run: >-
+          dotnet build VirtualFlightOnline.NavigraphBridge.vbproj
+          --configuration Release
+          --no-restore
+          -p:Version=$env:APP_VERSION
+          -p:AssemblyVersion=$env:ASSEMBLY_VERSION
+          -p:FileVersion=$env:ASSEMBLY_VERSION
+          -p:InformationalVersion=$env:APP_VERSION
 
       - name: Publish self-contained Windows x64 application
+        shell: pwsh
         run: >-
           dotnet publish VirtualFlightOnline.NavigraphBridge.vbproj
           --configuration Release
@@ -42,6 +65,10 @@ jobs:
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:DebugType=None
           -p:DebugSymbols=false
+          -p:Version=$env:APP_VERSION
+          -p:AssemblyVersion=$env:ASSEMBLY_VERSION
+          -p:FileVersion=$env:ASSEMBLY_VERSION
+          -p:InformationalVersion=$env:APP_VERSION
 
       - name: Prepare versioned release ZIP
         if: startsWith(github.ref, 'refs/tags/v')

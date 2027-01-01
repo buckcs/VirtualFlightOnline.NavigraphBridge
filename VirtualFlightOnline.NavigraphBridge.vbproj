@@ -11,6 +11,16 @@
     <ApplicationIcon>VirtualFlightOnline.ico</ApplicationIcon>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <StartupObject>VirtualFlightOnline.NavigraphBridge.Program</StartupObject>
+    <!-- Keep these defaults aligned with the next release tag. GitHub Actions
+         overrides them from the tag when building a tagged release. -->
+    <Version>1.4.1</Version>
+    <AssemblyVersion>1.4.1.0</AssemblyVersion>
+    <FileVersion>1.4.1.0</FileVersion>
+    <InformationalVersion>1.4.1</InformationalVersion>
+    <Product>VirtualFlight.Online Navigraph Bridge</Product>
+    <Description>VirtualFlight.Online Navigraph Bridge</Description>
+    <Company>VirtualFlight.Online</Company>
+    <Copyright>Copyright © 2027 VirtualFlight.Online</Copyright>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Navigraph.Simlink.SourceSdk" Version="1.0.3" />

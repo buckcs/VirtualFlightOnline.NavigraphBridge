@@ -1,4 +1,4 @@
-# VirtualFlight.Online for Navigraph — v1.4.0 VB.NET
+# VirtualFlight.Online for Navigraph — v1.4.1 VB.NET
 
 A VB.NET Windows x64 bridge that reads third-party aircraft from either the
 VirtualFlight.Online Whazzup HTTP feed or a locally generated JoinFS Whazzup
@@ -47,7 +47,7 @@ Edit `appsettings.json` beside the executable:
 - `WhazzupUrl`: either an HTTP(S) endpoint or a `file://` URI.
 - `WhazzupFormat`: `Auto` (default), `IVAO` or `VATSIM`. `Auto` selects IVAO for HTTP(S) and VATSIM for a local file; set an explicit value only when the source does not follow that convention.
   - VirtualFlight.Online: `https://transmitter.virtualflight.online/ivao`
-  - JoinFS v26.10.0: `file:///C:/Users/chris/AppData/Local/JoinFS-FS2024/whazzup.txt`
+  - JoinFS v26.10.0: `file:///C:/Users/xxxxxxxx/AppData/Local/JoinFS-FS2024/whazzup.txt`
 - `PollIntervalSeconds`: polling interval, default 5 (runtime range 1–60).
 - `IncludeMissingPilotNames`: include records with no pilot name; default `true`.
 - `IncludeMissingCallsigns`: include records with no callsign; default `true`.
