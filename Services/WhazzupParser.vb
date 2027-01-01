@@ -7,10 +7,9 @@ Imports System.Text.RegularExpressions
 Imports VirtualFlightOnline.NavigraphBridge.Models
 
 Namespace VirtualFlightOnline.NavigraphBridge.Services
-    ''' <summary>Parses the legacy IVAO and VATSIM-style Whazzup feeds used by VFO and JoinFS.</summary>
+    ''' <summary>Parses the VirtualFlight.Online HTTP feed and the line-oriented JoinFS Whazzup file.</summary>
     Public NotInheritable Class WhazzupParser
-        Public Const ExpectedIvaoFieldCount As Integer = 48
-        Public Const ExpectedJoinFsFieldCount As Integer = 42
+        Public Const ExpectedFieldCount As Integer = 48
 
         Private Const CallsignIndex As Integer = 0
         Private Const AlternatePilotNameIndex As Integer = 1
@@ -25,38 +24,27 @@ Namespace VirtualFlightOnline.NavigraphBridge.Services
         Private Const JoinFsHeadingIndex As Integer = 38
         Private Const VirtualFlightHeadingIndex As Integer = 45
 
-        ' VFO's legacy IVAO feed is not reliably line-oriented. This identifies the start
-        ' of a pilot record while allowing empty callsign/name fields.
-        Private Shared ReadOnly IvaoRecordBoundary As New Regex(
+        ' The VFO feed is not reliably line-oriented, so its record boundaries are detected
+        ' by the three identity fields followed by the PILOT marker. Empty fields are allowed.
+        Private Shared ReadOnly RecordBoundary As New Regex(
             ":\s*(?=[^:\r\n]*:[^:\r\n]*:[^:\r\n]*:PILOT::)",
             RegexOptions.IgnoreCase Or RegexOptions.Compiled)
 
         Public Shared Function Parse(response As String) As IReadOnlyList(Of Pilot)
-            Return ParseDetailed(response, True, True, "Auto").Pilots
+            Return ParseDetailed(response, True, True).Pilots
         End Function
 
         Public Shared Function ParseDetailed(response As String,
                                              Optional includeMissingPilotNames As Boolean = True,
-                                             Optional includeMissingCallsigns As Boolean = True,
-                                             Optional format As String = "Auto") As WhazzupParseResult
+                                             Optional includeMissingCallsigns As Boolean = True) As WhazzupParseResult
             If response Is Nothing Then Throw New ArgumentNullException(NameOf(response))
-
-            Select Case If(format, "Auto").Trim().ToUpperInvariant()
-                Case "AUTO", ""
-                    If IsJoinFsFeed(response) Then
-                        Return ParseVatsim(response, includeMissingPilotNames, includeMissingCallsigns)
-                    End If
-                    Return ParseIvao(response, includeMissingPilotNames, includeMissingCallsigns)
-                Case "VATSIM"
-                    Return ParseVatsim(response, includeMissingPilotNames, includeMissingCallsigns)
-                Case "IVAO"
-                    Return ParseIvao(response, includeMissingPilotNames, includeMissingCallsigns)
-                Case Else
-                    Throw New InvalidDataException("WhazzupFormat must be Auto, IVAO or VATSIM.")
-            End Select
+            If IsJoinFsFeed(response) Then
+                Return ParseJoinFs(response, includeMissingPilotNames, includeMissingCallsigns)
+            End If
+            Return ParseVirtualFlightOnline(response, includeMissingPilotNames, includeMissingCallsigns)
         End Function
 
-        ' JoinFS writes one colon-separated client record per line in the !CLIENTS section.
+        ' JoinFS writes one client record per line between !CLIENTS and !SERVERS.
         Private Shared Function IsJoinFsFeed(response As String) As Boolean
             Dim inClients As Boolean = False
             For Each line As String In NormaliseNewlines(response).Split(vbLf)
@@ -75,7 +63,7 @@ Namespace VirtualFlightOnline.NavigraphBridge.Services
             Return False
         End Function
 
-        Private Shared Function ParseVatsim(response As String,
+        Private Shared Function ParseJoinFs(response As String,
                                             includeMissingPilotNames As Boolean,
                                             includeMissingCallsigns As Boolean) As WhazzupParseResult
             Dim rows As New List(Of String)()
@@ -89,54 +77,16 @@ Namespace VirtualFlightOnline.NavigraphBridge.Services
                 If inClients AndAlso trimmed.StartsWith("!", StringComparison.Ordinal) Then Exit For
                 If inClients AndAlso trimmed.Length > 0 Then rows.Add(trimmed)
             Next
-            If Not inClients Then Throw New InvalidDataException("Missing !CLIENTS section in VATSIM-style Whazzup feed.")
-            Return ParsePilotRows(rows, JoinFsHeadingIndex, JoinFsHeadingIndex + 1,
-                                  includeMissingPilotNames, includeMissingCallsigns, "VATSIM/JoinFS")
-        End Function
 
-        Private Shared Function ParseIvao(response As String,
-                                          includeMissingPilotNames As Boolean,
-                                          includeMissingCallsigns As Boolean) As WhazzupParseResult
-            Dim marker As Integer = response.IndexOf("!CLIENTS", StringComparison.OrdinalIgnoreCase)
-            If marker < 0 Then
-                Throw New InvalidDataException("Missing !CLIENTS section in IVAO-style Whazzup feed. Response begins: " &
-                    response.Substring(0, Math.Min(response.Length, 160)).Replace(vbCr, " ").Replace(vbLf, " "))
-            End If
-
-            Dim body As String = response.Substring(marker + "!CLIENTS".Length)
-            Dim serverMarker As Integer = body.IndexOf("!SERVERS", StringComparison.OrdinalIgnoreCase)
-            If serverMarker >= 0 Then body = body.Substring(0, serverMarker)
-            body = body.Trim()
-            If body.Length = 0 Then
-                Return New WhazzupParseResult(Array.Empty(Of Pilot)(), 0, 0, 0,
-                    Array.Empty(Of String)(), Array.Empty(Of Integer)(), Array.Empty(Of String)())
-            End If
-
-            ' Remove the record separator while retaining any additional leading empty fields.
-            Dim rows As String() = IvaoRecordBoundary.Split(body).
-                Select(Function(value) value.Trim().TrimEnd(":"c)).
-                Where(Function(value) value.Length > 0).ToArray()
-
-            Return ParsePilotRows(rows, VirtualFlightHeadingIndex, VirtualFlightHeadingIndex + 1,
-                                  includeMissingPilotNames, includeMissingCallsigns, "IVAO/VirtualFlight.Online")
-        End Function
-
-        ' Both formats map into the same internal Pilot model. Only the heading position differs.
-        Private Shared Function ParsePilotRows(rows As IEnumerable(Of String), headingIndex As Integer,
-                                               minimumFieldCount As Integer,
-                                               includeMissingPilotNames As Boolean,
-                                               includeMissingCallsigns As Boolean,
-                                               formatName As String) As WhazzupParseResult
-            Dim rowList As String() = rows.ToArray()
             Dim pilots As New List(Of Pilot)()
             Dim reasons As New List(Of String)()
             Dim fieldCounts As New List(Of Integer)()
 
-            For index As Integer = 0 To rowList.Length - 1
-                Dim fields As String() = rowList(index).Split(":"c)
+            For index As Integer = 0 To rows.Count - 1
+                Dim fields As String() = rows(index).Split(":"c)
                 fieldCounts.Add(fields.Length)
-                If fields.Length < minimumFieldCount Then
-                    AddRejection(reasons, index, fields, "too few " & formatName & " fields; need at least " & minimumFieldCount)
+                If fields.Length <= JoinFsHeadingIndex Then
+                    AddRejection(reasons, index, fields, "too few JoinFS fields")
                     Continue For
                 End If
                 If Not GetField(fields, ClientTypeIndex).Equals("PILOT", StringComparison.OrdinalIgnoreCase) Then
@@ -172,7 +122,7 @@ Namespace VirtualFlightOnline.NavigraphBridge.Services
                         AddRejection(reasons, index, fields, "empty callsign (excluded by configuration)")
                         Continue For
                     End If
-                    ' Simlink requires a non-empty identifier; use the record number as a placeholder.
+                    ' Simlink requires a non-empty identifier; use the client line number as a placeholder.
                     callsign = "NO-CALLSIGN-" & (index + 1).ToString("000", CultureInfo.InvariantCulture)
                 End If
 
@@ -185,16 +135,104 @@ Namespace VirtualFlightOnline.NavigraphBridge.Services
 
                 Dim heading As Double = 0
                 Dim parsedHeading As Double
-                If TryNumber(GetField(fields, headingIndex), parsedHeading) Then
+                If TryNumber(GetField(fields, JoinFsHeadingIndex), parsedHeading) Then
                     heading = ((parsedHeading Mod 360) + 360) Mod 360
                 End If
-
                 pilots.Add(New Pilot(callsign, pilotName, latitude, longitude, altitude, groundSpeed,
                     GetField(fields, AircraftDescriptionIndex), GetField(fields, SquawkIndex),
-                    heading, fields, rowList(index)))
+                    heading, fields, rows(index)))
             Next
 
-            Return BuildResult(pilots, rowList.Length, reasons, fieldCounts)
+            Return BuildResult(pilots, rows.Count, reasons, fieldCounts)
+        End Function
+
+        Private Shared Function ParseVirtualFlightOnline(response As String,
+                                                         includeMissingPilotNames As Boolean,
+                                                         includeMissingCallsigns As Boolean) As WhazzupParseResult
+            Dim marker As Integer = response.IndexOf("!CLIENTS", StringComparison.OrdinalIgnoreCase)
+            If marker < 0 Then
+                Throw New InvalidDataException("Missing !CLIENTS section. Response begins: " &
+                    response.Substring(0, Math.Min(response.Length, 160)).Replace(vbCr, " ").Replace(vbLf, " "))
+            End If
+            Dim body As String = response.Substring(marker + "!CLIENTS".Length).Trim()
+            If body.Length = 0 Then
+                Return New WhazzupParseResult(Array.Empty(Of Pilot)(), 0, 0, 0,
+                    Array.Empty(Of String)(), Array.Empty(Of Integer)(), Array.Empty(Of String)())
+            End If
+
+            ' Remove exactly one boundary colon. Any additional leading colons represent empty fields.
+            Dim rows As String() = RecordBoundary.Split(body).
+                Select(Function(value)
+                           Dim item As String = value.Trim()
+                           Return item.TrimEnd(":"c)
+                       End Function).
+                Where(Function(value) value.Length > 0).ToArray()
+
+            Dim pilots As New List(Of Pilot)()
+            Dim reasons As New List(Of String)()
+            Dim fieldCounts As New List(Of Integer)()
+
+            For index As Integer = 0 To rows.Length - 1
+                Dim fields As String() = rows(index).Split(":"c)
+                fieldCounts.Add(fields.Length)
+                If fields.Length < ExpectedFieldCount Then
+                    AddRejection(reasons, index, fields, "too few fields")
+                    Continue For
+                End If
+                If Not GetField(fields, ClientTypeIndex).Equals("PILOT", StringComparison.OrdinalIgnoreCase) Then
+                    AddRejection(reasons, index, fields, "client type is not PILOT")
+                    Continue For
+                End If
+
+                Dim latitude As Double
+                Dim longitude As Double
+                Dim altitude As Double
+                Dim groundSpeed As Double
+                If Not TryNumber(GetField(fields, LatitudeIndex), latitude) OrElse
+                   Not TryNumber(GetField(fields, LongitudeIndex), longitude) Then
+                    AddRejection(reasons, index, fields, "invalid latitude/longitude")
+                    Continue For
+                End If
+                If Not TryNumber(GetField(fields, AltitudeIndex), altitude) Then
+                    AddRejection(reasons, index, fields, "invalid altitude")
+                    Continue For
+                End If
+                If Not TryNumber(GetField(fields, GroundSpeedIndex), groundSpeed) OrElse groundSpeed < 0 Then
+                    AddRejection(reasons, index, fields, "invalid/negative groundspeed")
+                    Continue For
+                End If
+                If latitude < -90 OrElse latitude > 90 OrElse longitude < -180 OrElse longitude > 180 Then
+                    AddRejection(reasons, index, fields, "coordinates outside valid range")
+                    Continue For
+                End If
+
+                Dim callsign As String = GetField(fields, CallsignIndex)
+                If String.IsNullOrWhiteSpace(callsign) Then
+                    If Not includeMissingCallsigns Then
+                        AddRejection(reasons, index, fields, "empty callsign (excluded by configuration)")
+                        Continue For
+                    End If
+                    callsign = "NO-CALLSIGN-" & (index + 1).ToString("000", CultureInfo.InvariantCulture)
+                End If
+
+                Dim pilotName As String = GetField(fields, PilotNameIndex)
+                If String.IsNullOrWhiteSpace(pilotName) Then pilotName = GetField(fields, AlternatePilotNameIndex)
+                If String.IsNullOrWhiteSpace(pilotName) AndAlso Not includeMissingPilotNames Then
+                    AddRejection(reasons, index, fields, "empty pilot name (excluded by configuration)")
+                    Continue For
+                End If
+
+                Dim heading As Double = 0
+                Dim parsedHeading As Double
+                If TryNumber(GetField(fields, VirtualFlightHeadingIndex), parsedHeading) Then
+                    heading = ((parsedHeading Mod 360) + 360) Mod 360
+                End If
+                pilots.Add(New Pilot(callsign, pilotName, latitude, longitude, altitude, groundSpeed,
+                    GetField(fields, AircraftDescriptionIndex), GetField(fields, SquawkIndex),
+                    heading, fields, rows(index)))
+            Next
+
+            Return BuildResult(pilots, rows.Length, reasons, fieldCounts)
         End Function
 
         Private Shared Function BuildResult(pilots As List(Of Pilot), candidateCount As Integer,
