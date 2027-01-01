@@ -21,7 +21,7 @@ Namespace VirtualFlightOnline.NavigraphBridge.Services
                 .AutomaticDecompression = DecompressionMethods.GZip Or DecompressionMethods.Deflate
             }
             _http = New HttpClient(handler) With {.Timeout = TimeSpan.FromSeconds(20)}
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd("VirtualFlightOnline-NavigraphBridge/1.3.9")
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("VirtualFlightOnline-NavigraphBridge/1.4.0")
             _http.DefaultRequestHeaders.CacheControl = New CacheControlHeaderValue With {
                 .NoCache = True,
                 .NoStore = True

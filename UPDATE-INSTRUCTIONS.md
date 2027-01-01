@@ -1,21 +1,61 @@
-# Updating the existing GitHub repository from v1.3.8 to v1.3.9
+# Updating the repository to v1.4.0
 
-This is an incremental update package. It contains only the seven application/documentation files changed for v1.3.9, plus the GitHub Actions workflow with its artifact name updated to v1.3.9.
+This is an incremental update to the existing v1.3.9 repository. Do not create a
+new repository and do not delete the repository's `.git` folder.
 
-## Apply the update
+## 1. Copy the application changes
 
-1. In GitHub Desktop, select the existing `VirtualFlightOnline.NavigraphBridge` repository.
-2. Choose **Repository → Show in Explorer**.
-3. Extract this ZIP to a separate temporary folder.
-4. Copy the contents of the extracted folder into the existing repository folder, keeping the folder structure. When prompted, replace existing files.
-5. Do not delete or replace the repository's `.git` folder.
-6. Return to GitHub Desktop. The changed files should appear under **Changes**.
-7. Enter the commit summary: `Add v1.3.9 Whazzup parser improvements`.
-8. Click **Commit to main**, then **Push origin**.
-9. Open the repository's **Actions** tab and inspect the new run. The artifact should be named `VirtualFlightOnline-NavigraphBridge-v1.3.9-win-x64`.
+1. Extract this update ZIP into a temporary folder.
+2. Open GitHub Desktop and choose **Repository → Show in Explorer**.
+3. Copy the contents of this update folder into the existing repository folder,
+   keeping the folder structure. Allow Windows to replace existing files.
+4. Do not copy or replace the `.git` folder (this update does not contain one).
 
-## Important
+The update changes `Program.vb`, `MainForm.vb`, `Services/WhazzupClient.vb`
+and `README.md`.
 
-- This update preserves the Node.js 24-compatible GitHub Actions versions already in use.
-- It does not replace unrelated project files or the repository's Git history.
-- The v1.3.9 VB.NET changes have been statically inspected and the ZIP contents checked, but have not been compiled in this environment. The GitHub Actions run is the compilation check.
+## 2. Replace the build workflow
+
+1. In the repository folder, open `.github\workflows`.
+2. Delete the old `build-and-publish.yml` file.
+3. Copy the supplied `build-and-release.yml` into that same folder.
+
+There should be just one workflow YAML file for this project, named
+`build-and-release.yml`. It retains the Node.js 24-compatible action versions
+that were already tested successfully.
+
+## 3. Commit and push the v1.4.0 changes
+
+In GitHub Desktop, check that the changed files are listed. Use this commit
+summary:
+
+`Add v1.4.0 second-instance window activation and release workflow`
+
+Click **Commit to main**, then **Push origin**. This push runs a normal build,
+but does not create a release yet.
+
+## 4. Create the v1.4.0 release
+
+After the normal build succeeds and you are happy with the source:
+
+1. In GitHub Desktop, select **Repository → Create Tag**.
+2. Enter the tag name `v1.4.0`.
+3. Use the current `main` commit (the v1.4.0 commit) as the target.
+4. Create the tag, then select **Push origin** to push the tag to GitHub.
+
+If your GitHub Desktop version does not offer **Create Tag**, use **Repository
+→ Open in Command Prompt** and run:
+
+```powershell
+git tag v1.4.0
+git push origin v1.4.0
+```
+
+Pushing the tag starts the release workflow. When it succeeds, open the
+repository's **Releases** page. The release should contain
+`VirtualFlightOnline.NavigraphBridge-v1.4.0-win-x64.zip`. GitHub also supplies
+source-code ZIP and tar.gz downloads automatically.
+
+Do not create or push the `v1.4.0` tag until the normal v1.4.0 build has passed
+and the application has been tested. A tag identifies an exact commit and
+should not be moved after publication.

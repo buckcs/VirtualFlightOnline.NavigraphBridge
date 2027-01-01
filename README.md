@@ -1,4 +1,4 @@
-# VirtualFlight.Online for Navigraph — v1.3.9 VB.NET
+# VirtualFlight.Online for Navigraph — v1.4.0 VB.NET
 
 A VB.NET Windows x64 bridge that reads third-party aircraft from either the
 VirtualFlight.Online Whazzup HTTP feed or a locally generated JoinFS Whazzup
@@ -15,7 +15,7 @@ Source SDK.
 - Does not send ownship telemetry.
 - Configurable callsign exclusions (blank by default).
 - Configurable inclusion of records with missing pilot names and/or callsigns (both default to true).
-- Single-instance protection, keyed by executable filename.
+- Single-instance protection, keyed by executable filename; launching a second copy now offers to bring the existing window forward after the information message is dismissed.
 - Clears submitted traffic when the feed has remained stale beyond the configured threshold.
 - Windows Forms status window, notification-area icon/menu and bounded activity log.
 - Self-contained Windows x64 single-file publishing.
@@ -105,11 +105,24 @@ For the supplied VirtualFlight.Online legacy IVAO records (typically 48 fields),
 - Minimum record lengths are based on the last field used by the Bridge (heading), rather than rejecting records solely because optional trailing fields are absent. Additional trailing fields are accepted.
 - The JoinFS and VFO field layouts documented above are the observed producer-specific layouts, not a claim that every VATSIM/IVAO implementation uses exactly the same layout.
 
-## Validation status
+## Version 1.4.0 changes
 
-The earlier C# v0.6 core was compiled and tested by the user. The VB.NET
-conversion and subsequent changes should be built in Visual Studio 2026 before
-being relied on for a live group flight. This v1.3.8 update has not been
-compiled in the authoring environment, which does not have the .NET SDK or
-Windows Forms build tools. The parser and configuration changes have been
-checked against the supplied JoinFS sample file.
+- Improved second-instance handling. If the application is already running, the
+  second launch displays an information message. When the user clicks OK, the
+  existing instance is signalled and its window is restored and brought forward,
+  whether it was minimised to the taskbar or hidden in the notification area.
+- Updated the HTTP User-Agent version to 1.4.0.
+- GitHub Actions can build ordinary commits and create a GitHub Release when a
+  `v*` version tag is pushed. The release includes the self-contained Windows
+  x64 application ZIP; GitHub also provides source-code ZIP and tar.gz archives.
+
+## Build and release
+
+The project targets .NET 10 and Windows x64. The repository's GitHub Actions
+workflow performs restore, build and self-contained publish. To create a release,
+commit and push the finished version to `main`, then create and push a tag such
+as `v1.4.0` pointing at that commit. The workflow builds that tagged commit,
+attaches the application ZIP to a GitHub Release and generates release notes.
+
+The local `Publish-x64.ps1` and `Publish-x64.bat` scripts remain available for
+optional manual builds; they are not required for normal GitHub releases.

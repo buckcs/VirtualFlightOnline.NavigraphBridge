@@ -336,11 +336,19 @@ Namespace VirtualFlightOnline.NavigraphBridge
             _tray.ShowBalloonTip(1500)
         End Sub
 
-        ' Bring the main window back from the notification area.
+        ' Called by Program when a second launch asks the existing instance to come forward.
+        ' RestoreWindow handles both a normal minimised window and a window hidden in the tray.
+        Public Sub ActivateFromSecondInstance()
+            RestoreWindow()
+        End Sub
+
+        ' Bring the main window back from the notification area or restore it from minimised state.
         Private Sub RestoreWindow()
-            Show()
-            WindowState = FormWindowState.Normal
+            If Not Visible Then Show()
+            If WindowState = FormWindowState.Minimized Then WindowState = FormWindowState.Normal
+            BringToFront()
             Activate()
+            SetForegroundWindow(Handle)
         End Sub
 
         ' Set the flag so FormClosing performs a real exit instead of minimising to the tray.
