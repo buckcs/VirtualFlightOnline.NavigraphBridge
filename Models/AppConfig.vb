@@ -2,6 +2,7 @@ Namespace VirtualFlightOnline.NavigraphBridge.Models
     ' Settings loaded from appsettings.json. Defaults are also used to create the file on first run.
     Public NotInheritable Class AppConfig
         Public Property WhazzupUrl As String = "https://transmitter.virtualflight.online/ivao"
+        Public Property WhazzupFormat As String = "Auto"
         ' Use a file URI (file:///C:/...) to read a locally generated Whazzup file instead of HTTP.
         Public Property IncludeMissingPilotNames As Boolean = True
         Public Property IncludeMissingCallsigns As Boolean = True

@@ -21,7 +21,7 @@ Namespace VirtualFlightOnline.NavigraphBridge.Services
                 .AutomaticDecompression = DecompressionMethods.GZip Or DecompressionMethods.Deflate
             }
             _http = New HttpClient(handler) With {.Timeout = TimeSpan.FromSeconds(20)}
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd("VirtualFlightOnline-NavigraphBridge/1.3.8")
+            _http.DefaultRequestHeaders.UserAgent.ParseAdd("VirtualFlightOnline-NavigraphBridge/1.3.9")
             _http.DefaultRequestHeaders.CacheControl = New CacheControlHeaderValue With {
                 .NoCache = True,
                 .NoStore = True
@@ -63,12 +63,19 @@ Namespace VirtualFlightOnline.NavigraphBridge.Services
                 Throw New InvalidOperationException("WhazzupUrl must use http://, https:// or file://.")
             End If
 
+            ' Auto selects the known producer format from the input transport: HTTP is VFO/IVAO,
+            ' while a local JoinFS Whazzup file uses the VATSIM-style client record layout.
+            Dim selectedFormat As String = If(String.IsNullOrWhiteSpace(_config.WhazzupFormat), "Auto", _config.WhazzupFormat.Trim())
+            If selectedFormat.Equals("Auto", StringComparison.OrdinalIgnoreCase) Then
+                selectedFormat = If(feedUri.Scheme.Equals(Uri.UriSchemeFile, StringComparison.OrdinalIgnoreCase), "VATSIM", "IVAO")
+            End If
+
             Dim parsed As WhazzupParseResult = WhazzupParser.ParseDetailed(
-                content, _config.IncludeMissingPilotNames, _config.IncludeMissingCallsigns)
+                content, _config.IncludeMissingPilotNames, _config.IncludeMissingCallsigns, selectedFormat)
             Dim responseStart As String = content.Substring(0, Math.Min(content.Length, 180)).
                 Replace(vbCr, " ").Replace(vbLf, " ")
 
-            Return New WhazzupFetchResult(parsed, statusCode, contentType, content.Length, responseStart)
+            Return New WhazzupFetchResult(parsed, statusCode, contentType, content.Length, responseStart, selectedFormat)
         End Function
 
         Public Sub Dispose() Implements IDisposable.Dispose

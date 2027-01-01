@@ -258,7 +258,7 @@ Namespace VirtualFlightOnline.NavigraphBridge
                     Else
                         Log($"FILE {_config.WhazzupUrl}; {fetch.ResponseCharacters} characters.")
                     End If
-                    Log($"Parser: {parsed.CandidateRecords} candidate, {parsed.AcceptedRecords} accepted, {parsed.RejectedRecords} rejected.")
+                    Log($"Parser ({fetch.FeedFormat}): {parsed.CandidateRecords} candidate, {parsed.AcceptedRecords} accepted, {parsed.RejectedRecords} rejected.")
                     Log($"Submitted {pilots.Length} aircraft; excluded {allPilots.Count - pilots.Length}. Callsigns: " &
                         If(pilots.Length = 0, "(none)", String.Join(", ", pilots.Select(Function(pilot) pilot.Callsign))))
                     If excluded.Count > 0 Then Log("Configured exclusions: " & String.Join(", ", excluded))
