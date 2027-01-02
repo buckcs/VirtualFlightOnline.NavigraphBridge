@@ -16,7 +16,7 @@ Source SDK.
 ## Note
 
 - Some investigation has previously been undertaken into using [JoinFS](https://www.joinfs.net/en/) as a possible alternative to Transmitter or to supplement its functionality. JoinFS can also produce an old-style ‘whazzup’ text file but in a slightly different VATSIM as opposed to IVAO format.
-- VirtualFlightOnline.NavigraphBridge can also consume a JoinFS file in this format, but it might now be surplus to requirement. JoinFS seems to transmit an aircraft’s data as if it were an AI plane rather than a Multiplayer plane, and it now looks as though this data automatically appears in Little Navmap and Navigraph Charts without further processing.
+- VirtualFlightOnline.NavigraphBridge can also consume a JoinFS file in this VARsim format, but it might now be surplus to requirement. JoinFS seems to transmit an aircraft’s data as if it were an AI plane rather than a Multiplayer plane, and it now looks as though this data automatically appears in Little Navmap and Navigraph Charts without further processing.
 
 ## Features
 
