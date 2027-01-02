@@ -1,9 +1,22 @@
 # VirtualFlight.Online for Navigraph — v1.4.1 VB.NET
 
+## Summary
+
 A VB.NET Windows x64 bridge that reads third-party aircraft from either the
 VirtualFlight.Online Whazzup HTTP feed or a locally generated JoinFS Whazzup
 file, then publishes the traffic to Navigraph Simlink using the official
 Source SDK.
+
+## Background
+
+- [VirtualFlight.Online](https://www.virtualflight.online) is a community of flight simulation enthusiasts who meet up online to fly together in a relaxed, supportive, friendly environment. Group flights are typically hosted using Microsoft Flight Simulator (MSFS) 2024 where players can see each other’s aircraft in the Sim. [Little Navmap](https://albar965.github.io) is used for flight planning and navigation, but a limitation in MSFS where multiplayer aircraft information isn’t transmitted over the Simconnect API means that other multiplayer aircraft are not visible in Little Navmap’s moving map display.
+- To resolve this issue, [Jonathan Beckett](https://jonathanbeckett.com) wrote a program called [Transmitter](https://www.virtualflight.online/operations/transmitter) that sends your plane’s data to an online database. A web service presents this back as an old-style IVAO ‘whazzup’ text file which Little Navmap can use to display multiplayer aircraft on the moving map.
+- The same situation arises when using [Navigraph Charts](https://navigraph.com/products/charts). VirtualFlightOnline.NavigraphBridge consumes the same whazzup text file produced above, but sends data over [Navigraph Simlink v2](https://navigraph.com/support/simlink) so the multiplayer planes are visible in the Navigraph Charts app.
+
+## Note
+
+- Some investigation has previously been undertaken into using [JoinFS](https://www.joinfs.net/en/) as a possible alternative to Transmitter or to supplement its functionality. JoinFS can also produce an old-style ‘whazzup’ text file but in a slightly different VATSIM as opposed to IVAO format.
+- VirtualFlightOnline.NavigraphBridge can also consume a JoinFS file in this format, but it might now be surplus to requirement. JoinFS seems to transmit an aircraft’s data as if it were an AI plane rather than a Multiplayer plane, and it now looks as though this data automatically appears in Little Navmap and Navigraph Charts without further processing.
 
 ## Features
 
